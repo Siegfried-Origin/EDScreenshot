@@ -145,6 +145,8 @@ bool FrameExport::GetTexture(
 
     context->Unmap(staging, 0);
     staging->Release();
+
+    return true;
 }
 
 

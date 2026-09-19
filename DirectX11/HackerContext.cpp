@@ -1346,7 +1346,7 @@ STDMETHODIMP_(void) HackerContext::Unmap(THIS_
 		LeaveCriticalSection(&G->mCriticalSection);
 
 		if (hash == 0x4fd99a4a) {
-            float borders[4] = { 0.f, 0.f, 1.f, 1.f };
+			float borders[4] = { 0.f, 0.f, 1.f, 1.f };
 			std::memcpy(borders, &mEDScreenshotMappedMemory[1124], sizeof(borders));
 
 			// Check if the values corresponds to a tile capture used in HD
@@ -2882,11 +2882,11 @@ void HackerContext::SetShaderResources(UINT StartSlot, UINT NumViews,
 						switch (G->mEDScreenshotFormat) {
 							case EDSCREENSHOT_FORMAT_EXR:
 								mEDScreenshotHDStorage->filename = getScreenshotFilename(".exr");
-								mEDScreenshotHDStorage->format = EDSCREENSHOT_FORMAT_EXR;
+								mEDScreenshotHDStorage->format   = EDSCREENSHOT_FORMAT_EXR;
 								break;
 							default:
 								mEDScreenshotHDStorage->filename = getScreenshotFilename(".tiff");
-								mEDScreenshotHDStorage->format = EDSCREENSHOT_FORMAT_TIFF;
+								mEDScreenshotHDStorage->format   = EDSCREENSHOT_FORMAT_TIFF;
 								break;
 						}
 
@@ -2904,13 +2904,13 @@ void HackerContext::SetShaderResources(UINT StartSlot, UINT NumViews,
 							if (targetY >= 0 && targetY < ED_SCRENSHOT_N_SUBTILES_Y &&
 								targetX >= 0 && targetX < ED_SCRENSHOT_N_SUBTILES_X &&
 								!mEDScreenshotHDInProgress[targetY * ED_SCRENSHOT_N_SUBTILES_X + targetX]) {
-								mEDScreenshotHDInProgress[targetY * ED_SCRENSHOT_N_SUBTILES_X + targetX] = true;
+								mEDScreenshotHDInProgress [targetY * ED_SCRENSHOT_N_SUBTILES_X + targetX] = true;
 								++mEDScreenshotHDInProgressCount;
 							}
 						}
 					}
 
-					mEDScreenshotHDStorage->tilesPos.push_back(std::pair<int, int>(mEDScreenshotTilePosX, mEDScreenshotTilePosY));
+					mEDScreenshotHDStorage->tilesPos  .push_back(std::pair<int, int>(mEDScreenshotTilePosX, mEDScreenshotTilePosY));
 					mEDScreenshotHDStorage->tilesImage.push_back(std::vector<float>(3 * currWidth * currHeight));
 
 					uint32_t width, height;
@@ -2940,36 +2940,44 @@ void HackerContext::SetShaderResources(UINT StartSlot, UINT NumViews,
 					bool writeOK = false;
 					std::string save_path;
 
+					if (!mEDScreenshotStorage) {
+						mEDScreenshotStorage = std::make_shared<FrameExport::ImageJob>();
+						switch (G->mEDScreenshotFormat) {
+						case EDSCREENSHOT_FORMAT_EXR:
+							mEDScreenshotStorage->filename = getScreenshotFilename(".exr");
+							break;
+						default:
+							mEDScreenshotStorage->filename = getScreenshotFilename(".tiff");
+							break;
+						}
+						mEDScreenshotStorage->width  = currWidth;
+						mEDScreenshotStorage->height = currHeight;
+						mEDScreenshotStorage->image.resize(3 * currWidth * currHeight);
+					}
+
+					FrameExport::GetTexture(
+						this->mOrigDevice1,
+						this,
+						(ID3D11Texture2D*)resource,
+						mEDScreenshotStorage->image,
+						mEDScreenshotStorage->width, mEDScreenshotStorage->height
+					);
+
 					try {
 						switch (G->mEDScreenshotFormat) {
 							case EDSCREENSHOT_FORMAT_EXR:
-								save_path = getScreenshotFilename(".exr");
-
-								writeOK = FrameExport::SaveR11G11B10TextureAsEXR(
-									this->mOrigDevice1,
-									this,
-									(ID3D11Texture2D*)resource,
-									save_path.c_str()
-								);
+								FrameExport::WriteEXRJob(mEDScreenshotStorage);
 								break;
-							default:
-								save_path = getScreenshotFilename(".tiff");
-
-								writeOK = FrameExport::SaveR11G11B10TextureAsTIFF(
-									this->mOrigDevice1,
-									this,
-									(ID3D11Texture2D*)resource,
-									save_path.c_str()
-								);
+							case EDSCREENSHOT_FORMAT_TIFF:
+								FrameExport::WriteTIFFJob(mEDScreenshotStorage);
 								break;
 						}
 
-						if (writeOK) {
-							LogInfo("  ED Screenshot - %s\n", save_path.c_str());
-						}
-						else {
-							LogInfo("  ED Screenshot - Error while writting %s\n", save_path.c_str());
-						}
+						// Create a new screenshot storage for the next screenshot, so that we don't overwrite the previous one
+						//mEDScreenshotStorage = std::make_shared<FrameExport::ImageJob>();
+						mEDScreenshotStorage.reset();
+
+						LogInfo("  ED Screenshot - %s\n", mEDScreenshotStorage->filename.c_str());
 					}
 					catch (std::exception& e) {
 						LogInfo("  ED Screenshot - error %s\n", e.what());

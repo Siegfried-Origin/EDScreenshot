@@ -129,7 +129,8 @@ public:
 	float* mEDScreenshotMappedMemory = nullptr;
 	int mEDScreenshotTilePosX = 0;
 	int mEDScreenshotTilePosY = 0;
-	std::shared_ptr<FrameExport::HDJob> mEDScreenshotHDStorage = nullptr;
+    std::shared_ptr<FrameExport::ImageJob> mEDScreenshotStorage   = nullptr;
+	std::shared_ptr<FrameExport::HDJob>    mEDScreenshotHDStorage = nullptr;
 
 	bool mEDScreenshotHDInProgress[ED_SCRENSHOT_N_SUBTILES_X * ED_SCRENSHOT_N_SUBTILES_Y] = { false };
 	uint32_t mEDScreenshotHDInProgressCount = 0;
