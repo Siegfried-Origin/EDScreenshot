@@ -2840,8 +2840,8 @@ void HackerContext::SetShaderResources(UINT StartSlot, UINT NumViews,
 	}
 
 	if (mEDScreenshotHDTrigger || mEDScreenshotTrigger) {
+
 		// Check if this is the correct resource and shader stage
-		
 		if (mCurrentPixelShader == 0x380822531cf1f3d4 &&
 			NumViews == 3) {
 			ID3D11View* const* views = (ID3D11View* const*)ppShaderResourceViews;
@@ -2938,21 +2938,21 @@ void HackerContext::SetShaderResources(UINT StartSlot, UINT NumViews,
 				}
 				else if (mEDScreenshotTrigger) {
 					bool writeOK = false;
-					std::string save_path;
 
 					if (!mEDScreenshotStorage) {
 						mEDScreenshotStorage = std::make_shared<FrameExport::ImageJob>();
-						switch (G->mEDScreenshotFormat) {
-						case EDSCREENSHOT_FORMAT_EXR:
-							mEDScreenshotStorage->filename = getScreenshotFilename(".exr");
-							break;
-						default:
-							mEDScreenshotStorage->filename = getScreenshotFilename(".tiff");
-							break;
-						}
+
 						mEDScreenshotStorage->width  = currWidth;
 						mEDScreenshotStorage->height = currHeight;
-						mEDScreenshotStorage->image.resize(3 * currWidth * currHeight);
+
+						switch (G->mEDScreenshotFormat) {
+							case EDSCREENSHOT_FORMAT_EXR:
+								mEDScreenshotStorage->filename = getScreenshotFilename(".exr");
+								break;
+							default:
+								mEDScreenshotStorage->filename = getScreenshotFilename(".tiff");
+								break;
+						}
 					}
 
 					FrameExport::GetTexture(
@@ -2973,11 +2973,11 @@ void HackerContext::SetShaderResources(UINT StartSlot, UINT NumViews,
 								break;
 						}
 
+						LogInfo("  ED Screenshot - %s\n", mEDScreenshotStorage->filename.c_str());
+
 						// Create a new screenshot storage for the next screenshot, so that we don't overwrite the previous one
 						//mEDScreenshotStorage = std::make_shared<FrameExport::ImageJob>();
 						mEDScreenshotStorage.reset();
-
-						LogInfo("  ED Screenshot - %s\n", mEDScreenshotStorage->filename.c_str());
 					}
 					catch (std::exception& e) {
 						LogInfo("  ED Screenshot - error %s\n", e.what());
@@ -3153,17 +3153,17 @@ STDMETHODIMP_(void) HackerContext::OMSetRenderTargets(THIS_
 	/* [annotation] */
 	__in_range(0, D3D11_SIMULTANEOUS_RENDER_TARGET_COUNT)  UINT NumViews,
 	/* [annotation] */
-	__in_ecount_opt(NumViews) ID3D11RenderTargetView *const *ppRenderTargetViews,
+	__in_ecount_opt(NumViews) ID3D11RenderTargetView* const* ppRenderTargetViews,
 	/* [annotation] */
-	__in_opt ID3D11DepthStencilView *pDepthStencilView)
+	__in_opt ID3D11DepthStencilView* pDepthStencilView)
 {
 	Profiling::State profiling_state;
 
 	if (G->hunting == HUNTING_MODE_ENABLED) {
 		EnterCriticalSectionPretty(&G->mCriticalSection);
-			mCurrentRenderTargets.clear();
-			mCurrentDepthTarget = NULL;
-			mCurrentPSNumUAVs = 0;
+		mCurrentRenderTargets.clear();
+		mCurrentDepthTarget = NULL;
+		mCurrentPSNumUAVs = 0;
 		LeaveCriticalSection(&G->mCriticalSection);
 
 		if (G->DumpUsage) {
@@ -3186,6 +3186,84 @@ STDMETHODIMP_(void) HackerContext::OMSetRenderTargets(THIS_
 	}
 
 	mOrigContext1->OMSetRenderTargets(NumViews, ppRenderTargetViews, pDepthStencilView);
+
+	// ZBuffer capture
+	if (mEDScreenshotHDTrigger || mEDScreenshotTrigger) {
+		//LogInfo("  ED Screenshot ZBuffer attempt - %x\n", mCurrentPixelShader);
+
+		// Check if this is the correct resource and shader stage
+		if (pDepthStencilView && (
+			mCurrentPixelShader == 0x100375782ec8164b ||	// in-game
+			mCurrentPixelShader == 0x30d735119c892bde		// menus
+		)) {
+			LogInfo("  ED Screenshot - Active pixel shader\n");
+			// This is the shader that we want to capture for ED screenshots
+			//mEDScreenshotHDCorrectTile = true;
+
+			ID3D11Resource* resource = nullptr;
+			pDepthStencilView->GetResource(&resource);
+
+			D3D11_RESOURCE_DIMENSION dim;
+			resource->GetType(&dim);
+
+			// Double check we have the right resource type
+			const bool correctResource =
+				resource &&
+				dim == D3D11_RESOURCE_DIMENSION_TEXTURE2D;
+
+			if (correctResource) {
+				LogInfo("  ED Screenshot - Correct resource located\n");
+
+				//D3D11_TEXTURE2D_DESC desc;
+				//((ID3D11Texture2D*)resource)->GetDesc(&desc);
+				//LogInfo("  ED Screenshot - ZBuffer format: %d\n", desc.Format);
+
+				uint32_t currWidth, currHeight;
+				FrameExport::GetTextureSize(
+					this->mOrigDevice1,
+					this,
+					(ID3D11Texture2D*)resource,
+					&currWidth, &currHeight
+				);
+
+				if (mEDScreenshotHDTrigger && mEDScreenshotHDCorrectTile) {
+					// TODO: Capture the depth buffer for HD screenshots
+				}
+				else if (mEDScreenshotTrigger) {
+					if (!mEDScreenshotStorage) {
+						mEDScreenshotStorage = std::make_shared<FrameExport::ImageJob>();
+
+						mEDScreenshotStorage->width  = currWidth;
+						mEDScreenshotStorage->height = currHeight;
+
+						switch (G->mEDScreenshotFormat) {
+							case EDSCREENSHOT_FORMAT_EXR:
+								mEDScreenshotStorage->filename = getScreenshotFilename(".exr");
+								break;
+							default:
+								mEDScreenshotStorage->filename = getScreenshotFilename(".tiff");
+								break;
+						}
+					}
+					if (mEDScreenshotStorage->hasZBuffer) {
+						LogInfo("  ED Screenshot - ZBuffer already captured\n");
+					}
+					else {
+						mEDScreenshotStorage->hasZBuffer = FrameExport::GetZBuffer(
+							this->mOrigDevice1,
+							this,
+							(ID3D11Texture2D*)resource,
+							mEDScreenshotStorage->zbuffer,
+							mEDScreenshotStorage->width, mEDScreenshotStorage->height
+						);
+
+						LogInfo("  ED Screenshot - Captured ZBuffer: %s\n", mEDScreenshotStorage->hasZBuffer ? "true" : "false");
+						LogInfo("  ED Screenshot - ZBuffer dims: %ux%u\n", mEDScreenshotStorage->width, mEDScreenshotStorage->height);
+					}
+				}
+			}
+		}
+	}
 }
 
 STDMETHODIMP_(void) HackerContext::OMSetRenderTargetsAndUnorderedAccessViews(THIS_

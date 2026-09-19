@@ -160,7 +160,7 @@ bool FrameExport::GetZBuffer(
     D3D11_TEXTURE2D_DESC desc;
     srcTex->GetDesc(&desc);
 
-    if (desc.Format != DXGI_FORMAT_D32_FLOAT_S8X24_UINT) {
+    if (desc.Format != DXGI_FORMAT_R32G8X24_TYPELESS) { // == DXGI_FORMAT_D32_FLOAT_S8X24_UINT
         return false;
     }
 
@@ -196,9 +196,9 @@ bool FrameExport::GetZBuffer(
     }
 
     for (uint32_t y = 0; y < height; y++) {
-        // D32_FLOAT_S8X24_UINT: each texel is 64 bits.
-        // The first 32 bits hold the depth as a float, the
-        // remaining 32 bits hold 8-bit stencil (+ 24 unused).
+        // R32G8X24_TYPELESS: each texel is 64 bits.
+        // The first 32 bits hold the depth as a float (R32), the
+        // remaining 32 bits hold 8-bit stencil (G8) + 24 unused.
         const uint32_t* row =
             (const uint32_t*)
             ((const uint8_t*)mapped.pData +
