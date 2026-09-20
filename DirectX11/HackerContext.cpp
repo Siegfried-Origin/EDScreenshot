@@ -2931,6 +2931,10 @@ void HackerContext::SetShaderResources(UINT StartSlot, UINT NumViews,
 						mEDScreenshotHDTrigger = false;
 						std::memset(mEDScreenshotHDInProgress, false, sizeof(mEDScreenshotHDInProgress));
 					}
+					else {
+						// Reset the z-buffer flag, to allow capturing it on the next tile
+						mEDScreenshotHDStorage->hasZBuffer = false;
+					}
 
 					mEDScreenshotTilePosX = 0;
 					mEDScreenshotTilePosY = 0;
@@ -3227,7 +3231,37 @@ STDMETHODIMP_(void) HackerContext::OMSetRenderTargets(THIS_
 				);
 
 				if (mEDScreenshotHDTrigger && mEDScreenshotHDCorrectTile) {
-					// TODO: Capture the depth buffer for HD screenshots
+					// Allocate memory on first call
+					if (!mEDScreenshotHDStorage) {
+						mEDScreenshotHDStorage = std::make_shared<FrameExport::HDJob>();
+
+						switch (G->mEDScreenshotFormat) {
+						case EDSCREENSHOT_FORMAT_EXR:
+							mEDScreenshotHDStorage->filename = getScreenshotFilename(".exr");
+							mEDScreenshotHDStorage->format = EDSCREENSHOT_FORMAT_EXR;
+							break;
+						default:
+							mEDScreenshotHDStorage->filename = getScreenshotFilename(".tiff");
+							mEDScreenshotHDStorage->format = EDSCREENSHOT_FORMAT_TIFF;
+							break;
+						}
+
+						mEDScreenshotHDStorage->tileWidth  = currWidth;
+						mEDScreenshotHDStorage->tileHeight = currHeight;
+					}
+
+					// Zbuffer was not capture for this tile yet
+					if (!mEDScreenshotHDStorage->hasZBuffer) {
+						mEDScreenshotHDStorage->tilesZBuffer.push_back(std::vector<float>(currWidth * currHeight));
+
+						mEDScreenshotHDStorage->hasZBuffer = FrameExport::GetZBuffer(
+							this->mOrigDevice1,
+							this,
+							(ID3D11Texture2D*)resource,
+							mEDScreenshotHDStorage->tilesZBuffer.back(),
+							currWidth, currHeight
+						);
+					}
 				}
 				else if (mEDScreenshotTrigger) {
 					if (!mEDScreenshotStorage) {
