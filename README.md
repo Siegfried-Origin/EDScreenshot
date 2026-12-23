@@ -4,6 +4,8 @@
 > **ED Screenshot is now [ED Screenshot Studio](https://siegfried-origin.github.io/ED-Screenshot-Studio/)**, a new capture mod and a photo editor for Elite Dangerous ([source code](https://github.com/Siegfried-Origin/ED-Screenshot-Studio), [download](https://github.com/Siegfried-Origin/ED-Screenshot-Studio/releases/latest)).
 >
 > This repository holds the first version of the mod. Uninstall it before you install the new one.
+>
+> This repository is archived and read-only: the first version gets no more updates or support. For questions and bug reports about the new version, use the [issues of ED Screenshot Studio](https://github.com/Siegfried-Origin/ED-Screenshot-Studio/issues).
 
 A specialized fork of [3Dmigoto](https://github.com/bo3b/3Dmigoto) designed exclusively for **Elite Dangerous**. 
 
@@ -23,7 +25,7 @@ Depending on your configuration, images are saved in **OpenEXR** or **32-bit flo
 
 ---
 
-## Installation
+## Installation of the old version
 
 > [!WARNING]  
 > This mod is a community-made project and is not affiliated with or endorsed by Frontier Developments.
@@ -32,12 +34,12 @@ Depending on your configuration, images are saved in **OpenEXR** or **32-bit flo
 
 ### Option A: Using the Installer (Recommended)
 1. Install [EDHM](https://bluemystical.github.io/edhm-api/).
-2. Navigate to the [Latest Releases](https://github.com/Siegfried-Origin/EDScreenshot/releases/latest).
+2. Navigate to the [release v0.2](https://github.com/Siegfried-Origin/EDScreenshot/releases/tag/v0.2).
 3. Download and run `EDScreenshotInstaller`.
 
 ### Option B: Manual Installation
 1. Install [EDHM](https://bluemystical.github.io/edhm-api/).
-2. Download the latest `ED.Screenshot.vXXX.zip` from the [Releases page](https://github.com/Siegfried-Origin/EDScreenshot/releases/latest).
+2. Download `EDScreenshot.v0.2.zip` from the [release v0.2](https://github.com/Siegfried-Origin/EDScreenshot/releases/tag/v0.2).
 3. Locate your Elite Dangerous installation folder. 
    * *Example:* `C:\Program Files (x86)\Steam\steamapps\common\Elite Dangerous\Products\elite-dangerous-odyssey-64`
 4. Replace the existing `d3d11.dll` with the version provided in the ZIP file.
