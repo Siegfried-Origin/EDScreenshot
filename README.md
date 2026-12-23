@@ -1,5 +1,10 @@
 # ED Screenshot
 
+> [!IMPORTANT]
+> **ED Screenshot is now [ED Screenshot Studio](https://siegfried-origin.github.io/ED-Screenshot-Studio/)**, a new capture mod and a photo editor for Elite Dangerous ([source code](https://github.com/Siegfried-Origin/ED-Screenshot-Studio), [download](https://github.com/Siegfried-Origin/ED-Screenshot-Studio/releases/latest)).
+>
+> This repository holds the first version of the mod. Uninstall it before you install the new one.
+
 A specialized fork of [3Dmigoto](https://github.com/bo3b/3Dmigoto) designed exclusively for **Elite Dangerous**. 
 
 > [!WARNING]  
