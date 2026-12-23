@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ED Screenshot is now ED Screenshot Studio</title>
     <meta name="description" content="The ED Screenshot mod for Elite Dangerous continues as ED Screenshot Studio, a new capture mod and a photo editor.">
+    <link rel="canonical" href="https://siegfried-origin.github.io/ED-Screenshot-Studio/index.html">
+    <noscript><meta http-equiv="refresh" content="8; url=https://siegfried-origin.github.io/ED-Screenshot-Studio/"></noscript>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=JetBrains+Mono&display=swap" rel="stylesheet">
@@ -74,11 +76,39 @@
                     <a href="https://siegfried-origin.github.io/ED-Screenshot-Studio/fr/" hreflang="fr" lang="fr"
                        class="text-slate-300 hover:text-[#ffb000] underline underline-offset-4 transition">Version française</a>
                 </div>
+                <p id="redirect" class="text-slate-400 mt-6" hidden>
+                    You will go to the new site in <span id="redirect-seconds" class="tabular-nums">8</span>&nbsp;s.
+                    <button id="redirect-cancel" type="button" class="text-slate-300 hover:text-[#ffb000] underline underline-offset-4 transition">Stay on this page</button>
+                </p>
             </div>
             <img src="studio.webp" width="1920" height="1080" class="w-full h-64 md:h-full object-cover object-[80%_50%]"
                  alt="A commander in a wide hat stands on a pale desert. Behind them, an orange ship and a ringed planet are out of focus.">
         </div>
     </header>
+
+    <!-- Automatic redirection to the new site, in French for French browsers -->
+    <script>
+        (function () {
+            var url = 'https://siegfried-origin.github.io/ED-Screenshot-Studio/';
+            if (/^fr\b/i.test(navigator.language)) url += 'fr/';
+            var notice = document.getElementById('redirect');
+            var label = document.getElementById('redirect-seconds');
+            var seconds = 8;
+            var timer = setInterval(function () {
+                seconds -= 1;
+                label.textContent = seconds;
+                if (seconds > 0) return;
+                clearInterval(timer);
+                // replace() keeps the Back button usable
+                location.replace(url);
+            }, 1000);
+            document.getElementById('redirect-cancel').addEventListener('click', function () {
+                clearInterval(timer);
+                notice.hidden = true;
+            });
+            notice.hidden = false;
+        })();
+    </script>
 
     <!-- Hero Section of the previous version -->
     <section id="previous" class="max-w-4xl mx-auto text-center py-20 px-6">
